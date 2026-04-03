@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Financial Independence Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#f5f4f0; --bg2:#ffffff; --bg3:#f0ede8; --bg4:#e8e4de;
+  --border:#ddd9d2; --border2:#ccc8c0;
+  --gold:#b8872a; --gold2:#9a6e1c; --gold3:#d4a843;
+  --gold-dim:rgba(184,135,42,0.12); --gold-dim2:rgba(184,135,42,0.06);
+  --text:#1c1a16; --text2:#5a5650; --text3:#9a9690;
+  --red:#c94040; --green:#3a8f5a;
+  --shadow:0 2px 12px rgba(0,0,0,0.08);
+  --radius:12px; --radius2:8px; --tr:160ms ease;
+}
+[data-theme="dark"] {
+  --bg:#0e0e10; --bg2:#141416; --bg3:#1a1a1e; --bg4:#222228;
+  --border:#2a2a32; --border2:#333340;
+  --gold:#d4a843; --gold2:#f0c060; --gold3:#a87c28;
+  --gold-dim:rgba(212,168,67,0.12); --gold-dim2:rgba(212,168,67,0.06);
+  --text:#e8e6e0; --text2:#9a9890; --text3:#5a5856;
+  --red:#e05555; --green:#5aaf7a;
+  --shadow:0 2px 12px rgba(0,0,0,0.4);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;line-height:1.5;overflow-x:hidden;transition:background 200ms,color 200ms}
+
+/* HEADER */
+.app-header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 20px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:var(--shadow);gap:12px}
+.header-left{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.header-title{font-family:'DM Serif Display',serif;font-size:1.15rem;color:var(--gold);white-space:nowrap}
+.header-subtitle{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase}
+.header-kpis{display:flex;gap:18px;align-items:center;overflow:hidden}
+.kpi-pill{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex-shrink:0}
+.kpi-pill .kpi-label{font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em}
+.kpi-pill .kpi-value{font-family:'DM Mono',monospace;font-size:0.8rem;font-weight:500;color:var(--gold)}
+.icon-btn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;flex-shrink:0;transition:all var(--tr)}
+.icon-btn:hover{border-color:var(--border2);background:var(--bg4)}
+.sidebar-toggle{display:none}
+
+/* LAYOUT */
+.app-body{display:grid;grid-template-columns:340px 1fr;min-height:calc(100vh - 54px)}
+
+/* SIDEBAR */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:14px 14px 60px;display:flex;flex-direction:column;gap:12px;transition:transform 300ms ease}
+
+/* COLLAPSIBLE SECTION */
+.section-wrap{}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;border-bottom:1px solid var(--border);margin-bottom:8px;cursor:pointer;user-select:none}
+.section-header-left{display:flex;align-items:center;gap:8px}
+.section-label{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em}
+.section-chevron{font-size:0.6rem;color:var(--text3);transition:transform 200ms}
+.section-wrap.open .section-chevron{transform:rotate(180deg)}
+.section-body{display:none}
+.section-wrap.open .section-body{display:block}
+.section-header-static{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;border-bottom:1px solid var(--border);margin-bottom:8px}
+
+/* CARD */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+
+/* FIELDS */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+.field:last-child{margin-bottom:0}
+.field-label{font-size:0.72rem;color:var(--text2);font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.field-label span.hint{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--text3);white-space:nowrap}
+.input-row{display:flex;gap:7px;align-items:center}
+.sym{color:var(--text3);font-size:0.75rem;flex-shrink:0}
+
+input[type="text"],input[type="number"],select{background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius2);color:var(--text);font-family:'DM Mono',monospace;font-size:0.8rem;padding:6px 9px;width:100%;transition:border-color var(--tr),background var(--tr);-moz-appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none}
+input:focus,select:focus{outline:none;border-color:var(--gold);background:var(--bg2)}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;padding-right:24px}
+.num-input{width:80px;flex-shrink:0}
+
+input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:var(--bg4);border-radius:2px;border:1px solid var(--border);cursor:pointer;margin:1px 0}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--gold);border:2px solid var(--bg2);cursor:pointer;transition:transform var(--tr)}
+input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--gold);border:2px solid var(--bg2);cursor:pointer}
+
+/* Centered slider tick at zero */
+.slider-center-wrap{position:relative;padding:0 2px}
+.slider-center-tick{position:absolute;top:0;left:50%;transform:translateX(-50%);width:1px;height:4px;background:var(--border2);pointer-events:none}
+
+/* Inline checkbox toggle (for growth mode) */
+.inline-toggle{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--text3);cursor:pointer;user-select:none;white-space:nowrap}
+.inline-toggle input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:24px;height:14px;background:var(--bg4);border:1px solid var(--border2);border-radius:7px;position:relative;cursor:pointer;flex-shrink:0;padding:0;transition:background var(--tr)}
+.inline-toggle input[type="checkbox"]:checked{background:var(--gold-dim);border-color:var(--gold)}
+.inline-toggle input[type="checkbox"]::after{content:'';position:absolute;width:9px;height:9px;background:var(--text3);border-radius:50%;top:1.5px;left:1.5px;transition:left var(--tr),background var(--tr)}
+.inline-toggle input[type="checkbox"]:checked::after{left:11.5px;background:var(--gold)}
+
+/* STAGE CARDS — colored with tint and accent borders */
+.stages-wrap{display:flex;flex-direction:column;gap:8px}
+.stage-card{border-radius:var(--radius);box-shadow:0 1px 4px rgba(0,0,0,0.06);overflow:hidden}
+
+/* The stage header gets a colored top border and tinted bg */
+.stage-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 13px;cursor:pointer;user-select:none;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  transition:background var(--tr);
+  position:relative;
+}
+/* Colored top bar */
+.stage-header::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--stage-color,var(--gold));border-radius:var(--radius) var(--radius) 0 0;
+}
+.stage-card.open .stage-header{border-radius:var(--radius) var(--radius) 0 0;border-bottom-color:transparent}
+.stage-header:hover{filter:brightness(0.97)}
+.stage-header-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.color-picker-wrap{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
+.stage-color-swatch{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(0,0,0,0.15);cursor:pointer}
+.color-picker-wrap input[type="color"]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0;border:none;background:none}
+.stage-name-input{font-family:'Outfit',sans-serif;font-size:0.8rem;font-weight:600;color:var(--text);background:transparent;border:none;border-bottom:1px dashed transparent;padding:0 2px;min-width:0;flex:1;transition:border-color var(--tr)}
+.stage-name-input:focus{outline:none;border-bottom-color:var(--gold)}
+.stage-meta{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.stage-range{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text3);white-space:nowrap}
+.stage-actions{display:flex;gap:5px;align-items:center}
+.btn-icon{background:none;border:1px solid var(--border);color:var(--text3);border-radius:6px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0.78rem;transition:all var(--tr);flex-shrink:0}
+.btn-icon:hover{background:var(--bg2);color:var(--text2);border-color:var(--border2)}
+.btn-icon.danger:hover{background:rgba(201,64,64,0.1);color:var(--red);border-color:rgba(201,64,64,0.3)}
+.chevron{color:var(--text3);font-size:0.65rem;transition:transform 200ms;flex-shrink:0}
+.stage-card.open .chevron{transform:rotate(180deg)}
+
+/* Body: tinted left border matching stage color, colored bottom bar */
+.stage-body{
+  display:none;padding:13px;flex-direction:column;gap:11px;
+  background:var(--bg3);
+  border:1px solid var(--border);border-top:none;
+  border-left:3px solid var(--stage-color,var(--gold));
+  border-radius:0 0 var(--radius) var(--radius);
+  position:relative;
+}
+.stage-card.open .stage-body{display:flex}
+/* Colored bottom bar on the body */
+.stage-body::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:var(--stage-color,var(--gold));opacity:0.5;
+  border-radius:0 0 var(--radius) var(--radius);
+}
+.stage-divider{border-top:1px dashed var(--border);margin:2px 0}
+.stage-section-label{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--gold);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:-2px}
+
+/* BUTTONS */
+.btn{background:var(--gold-dim);border:1px solid var(--gold3);color:var(--gold);border-radius:var(--radius2);padding:7px 14px;font-family:'Outfit',sans-serif;font-size:0.78rem;font-weight:500;cursor:pointer;transition:all var(--tr);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--gold-dim2);filter:brightness(1.05)}
+
+/* MAIN */
+.main-content{display:flex;flex-direction:column;overflow-y:auto;min-width:0}
+
+/* STATUS BAR */
+.status-bar{display:flex;gap:10px;padding:12px 20px;background:var(--bg2);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.status-chip{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 12px;flex:1;min-width:130px}
+.status-chip-icon{font-size:1rem}
+.status-chip-label{font-family:'DM Mono',monospace;font-size:0.58rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:1px}
+.status-chip-value{font-family:'DM Mono',monospace;font-size:0.82rem;font-weight:500;color:var(--gold)}
+.status-chip-value.green{color:var(--green)}
+.status-chip-value.red{color:var(--red)}
+
+/* CHART */
+.chart-area{padding:20px 20px 24px;flex-shrink:0}
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.chart-legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.legend-item{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em}
+.legend-swatch{width:18px;height:3px;border-radius:2px;flex-shrink:0}
+.legend-swatch.dashed{background:repeating-linear-gradient(90deg,currentColor 0,currentColor 4px,transparent 4px,transparent 8px)}
+.toggle-wrap{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em}
+.toggle-wrap input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:30px;height:17px;background:var(--bg4);border:1px solid var(--border2);border-radius:9px;position:relative;cursor:pointer;flex-shrink:0;padding:0;transition:background var(--tr)}
+.toggle-wrap input[type="checkbox"]:checked{background:var(--gold-dim);border-color:var(--gold)}
+.toggle-wrap input[type="checkbox"]::after{content:'';position:absolute;width:11px;height:11px;background:var(--text3);border-radius:50%;top:2px;left:2px;transition:left var(--tr),background var(--tr)}
+.toggle-wrap input[type="checkbox"]:checked::after{left:15px;background:var(--gold)}
+canvas{display:block}
+
+/* TOOLTIP */
+#chart-tooltip{position:fixed;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:13px 15px;pointer-events:none;z-index:9999;width:252px;box-shadow:0 8px 32px rgba(0,0,0,0.18);display:none;font-family:'Outfit',sans-serif}
+/* Desktop tooltip — floating anchored to line point */
+/* Mobile: shown as a static card below the chart (handled in JS) */
+@media(max-width:820px){
+  #chart-tooltip{display:none!important} /* hidden; mobile panel used instead */
+}
+
+/* Mobile status bar collapse toggle */
+.status-bar-toggle{
+  display:none;width:100%;background:var(--bg2);border:none;
+  border-bottom:1px solid var(--border);padding:8px 14px;
+  font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text3);
+  text-transform:uppercase;letter-spacing:0.07em;
+  cursor:pointer;align-items:center;justify-content:space-between;gap:6px;
+  transition:background var(--tr);
+}
+.status-bar-toggle:hover{background:var(--bg3)}
+.status-bar-toggle-label{display:flex;align-items:center;gap:6px}
+.status-bar-toggle-chev{font-size:0.6rem;transition:transform 200ms;flex-shrink:0}
+.status-collapsed .status-bar-toggle-chev{transform:rotate(180deg)}
+.status-bar-content{transition:none}
+.status-collapsed .status-bar-content{display:none!important}
+
+@media(max-width:820px){
+  .status-bar-toggle{display:flex}
+}
+
+/* Mobile info panel: always visible below chart, shows tooltip data */
+#mobile-info-panel{
+  display:none;
+  margin:0 14px 16px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:13px 15px;
+  font-family:'Outfit',sans-serif;
+  min-height:60px;
+}
+#mobile-info-panel .empty-state{
+  font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text3);
+  text-align:center;padding:12px 0;
+  letter-spacing:0.05em;
+}
+@media(max-width:820px){
+  #mobile-info-panel{display:block}
+}
+
+.tt-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px;border-bottom:1px solid var(--border);padding-bottom:7px}
+.tt-stage{font-family:'DM Serif Display',serif;font-size:0.92rem}
+.tt-age{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--text3)}
+.tt-section{margin-bottom:9px}
+.tt-section:last-child{margin-bottom:0}
+.tt-section-title{font-family:'DM Mono',monospace;font-size:0.58rem;text-transform:uppercase;letter-spacing:0.09em;color:var(--text3);margin-bottom:4px}
+.tt-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:2px}
+.tt-row:last-child{margin-bottom:0}
+.tt-key{font-size:0.7rem;color:var(--text2);flex-shrink:0}
+.tt-val{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text);white-space:nowrap;text-align:right}
+.tt-val.gold{color:var(--gold)}.tt-val.dim{color:var(--text3)}.tt-val.green{color:var(--green)}.tt-val.red{color:var(--red)}
+
+/* MISC */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:149;backdrop-filter:blur(2px)}
+.overlay.visible{display:block}
+
+@media(max-width:820px){
+  .app-body{grid-template-columns:1fr}
+  .sidebar{position:fixed;top:54px;left:0;bottom:0;width:320px;z-index:150;transform:translateX(-100%);border-right:1px solid var(--border);box-shadow:4px 0 24px rgba(0,0,0,0.15)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-toggle{display:flex}
+  .header-kpis{display:none}
+  .status-bar{padding:10px 14px}
+  .chart-area{padding:14px 14px 18px}
+}
+@media(max-width:480px){
+  .status-chip{min-width:100px}
+  .status-chip-icon{display:none}
+  .app-header{padding:0 14px}
+}
+</style>
+</head>
+<body data-theme="light">
+
+<header class="app-header">
+  <div class="header-left">
+    <button class="icon-btn sidebar-toggle" id="sidebar-toggle">☰</button>
+    <div>
+      <div class="header-title">Financial Independence</div>
+      <div class="header-subtitle">Staged Projection</div>
+    </div>
+  </div>
+  <div class="header-kpis">
+    <div class="kpi-pill"><span class="kpi-label">FIRE Target</span><span class="kpi-value" id="kpi-fire-target">—</span></div>
+    <div class="kpi-pill"><span class="kpi-label">FIRE Age</span><span class="kpi-value" id="kpi-fire-age">—</span></div>
+    <div class="kpi-pill"><span class="kpi-label">Coast FIRE</span><span class="kpi-value" id="kpi-coast-age">—</span></div>
+    <div class="kpi-pill"><span class="kpi-label">@ Retirement</span><span class="kpi-value" id="kpi-nw-ret">—</span></div>
+  </div>
+  <button class="icon-btn" id="theme-btn" title="Toggle theme">🌙</button>
+</header>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="app-body">
+  <aside class="sidebar" id="sidebar">
+    <!-- Life Stages (always visible, no collapse) -->
+    <div>
+      <div class="section-header-static">
+        <span class="section-label">Life Stages</span>
+        <button class="btn" id="btn-add-stage" style="padding:3px 10px;font-size:0.7rem">+ Add Stage</button>
+      </div>
+      <div class="stages-wrap" id="stages-wrap"></div>
+      <div id="retirement-wrap" style="margin-top:8px"></div>
+    </div>
+
+    <!-- Assumptions — collapsible, starts open -->
+    <div class="section-wrap open" id="sw-assumptions">
+      <div class="section-header" id="sh-assumptions">
+        <div class="section-header-left"><span class="section-label">Assumptions</span></div>
+        <span class="section-chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="card">
+          <div class="two-col">
+            <div class="field">
+              <div class="field-label">Annual Return <span class="hint" id="hint-return">8%</span></div>
+              <input type="range" id="sl-return" min="1" max="20" step="0.1" value="8">
+              <div class="input-row"><input type="number" id="in-return" class="num-input" min="0" max="30" step="0.1" value="8"><span class="sym">%</span></div>
+            </div>
+            <div class="field">
+              <div class="field-label">Inflation <span class="hint" id="hint-inflation">3%</span></div>
+              <input type="range" id="sl-inflation" min="0" max="10" step="0.1" value="3">
+              <div class="input-row"><input type="number" id="in-inflation" class="num-input" min="0" max="15" step="0.1" value="3"><span class="sym">%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <!-- Status bar with mobile collapse -->
+    <div id="status-bar-wrap">
+      <button class="status-bar-toggle" id="status-bar-toggle">
+        <span class="status-bar-toggle-label">📊 Summary</span>
+        <span class="status-bar-toggle-chev">▾</span>
+      </button>
+      <div class="status-bar status-bar-content" id="status-bar">
+        <div class="status-chip"><div class="status-chip-icon">🎯</div><div><div class="status-chip-label">FIRE Target</div><div class="status-chip-value" id="sc-fire-target">—</div></div></div>
+        <div class="status-chip"><div class="status-chip-icon">🔥</div><div><div class="status-chip-label">FIRE Age</div><div class="status-chip-value" id="sc-fire-age">—</div></div></div>
+        <div class="status-chip"><div class="status-chip-icon">🌊</div><div><div class="status-chip-label">Coast FIRE</div><div class="status-chip-value" id="sc-coast-age">—</div></div></div>
+        <div class="status-chip"><div class="status-chip-icon">📈</div><div><div class="status-chip-label">@ Retirement</div><div class="status-chip-value" id="sc-nw-ret">—</div></div></div>
+        <div class="status-chip"><div class="status-chip-icon">📅</div><div><div class="status-chip-label">Runway</div><div class="status-chip-value" id="sc-runway">—</div></div></div>
+      </div>
+    </div>
+
+    <div class="chart-area">
+      <div class="chart-wrap">
+        <div class="chart-header">
+          <div class="chart-legend">
+            <div class="legend-item">
+              <div class="legend-swatch" style="background:var(--gold)"></div>
+              <span id="legend-nw-label">Net Worth (Today's $)</span>
+            </div>
+            <div class="legend-item" style="color:var(--green)">
+              <div class="legend-swatch dashed" style="color:var(--green)"></div>
+              FIRE Target
+            </div>
+          </div>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="chk-nominal"> Nominal $
+          </label>
+        </div>
+        <canvas id="main-chart" style="max-height:460px"></canvas>
+      </div>
+    </div>
+
+    <!-- Mobile info panel: always shown below chart on small screens -->
+    <div id="mobile-info-panel">
+      <div class="empty-state">Touch the chart to see details</div>
+    </div>
+  </main>
+</div>
+
+<div id="chart-tooltip"></div>
+
+<script>
+'use strict';
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2,9);
+const fmt = (v, compact) => {
+  if (v==null||isNaN(v)) return '—';
+  if (compact) { const a=Math.abs(v); if(a>=1e6) return (v<0?'-':'')+'$'+(a/1e6).toFixed(2)+'M'; if(a>=1e3) return (v<0?'-':'')+'$'+(a/1e3).toFixed(1)+'K'; return '$'+Math.round(a); }
+  return '$'+Math.round(v).toLocaleString('en-US');
+};
+const pct = v => (v==null||isNaN(v)) ? '—' : v.toFixed(1)+'%';
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const hexToRgb = hex => { const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); return `${r},${g},${b}`; };
+
+// Default working = green, retirement = gold (theme-aware)
+const WORKING_COLOR_LIGHT = '#3a8f5a';
+const WORKING_COLOR_DARK  = '#5aaf7a';
+const RET_COLOR_LIGHT     = '#b8872a';
+const RET_COLOR_DARK      = '#d4a843';
+
+function workingColor() { return state.darkMode ? WORKING_COLOR_DARK : WORKING_COLOR_LIGHT; }
+function retirementColor() { return state.darkMode ? RET_COLOR_DARK : RET_COLOR_LIGHT; }
+
+const PALETTE = ['#3a8f5a','#5a8fdf','#c46eb0','#e07050','#7a9fd4','#a0c060','#d4706a','#6a5acd'];
+
+// ─── DEFAULT STATE ───────────────────────────────────────────────────────────
+const DEFAULT_STATE = {
+  annualReturn:8, inflation:3, swr:4,
+  retirementAge:67, retirementSpend:30000,
+  retirementReturnOverride:'',
+  showNominal:false, darkMode:false,
+  stages:[{
+    id:uid(), name:'Working Years', color:WORKING_COLOR_LIGHT,
+    startAge:30, netWorth:60000,
+    income:60000,
+    incomeGrowthDelta:0,      // % value; meaning depends on incomeGrowthRaw
+    incomeGrowthRaw:false,    // false=raw nominal % (default, 0=no growth); true=inflation-adjusted (delta above inflation)
+    contribMode:'pct', contribValue:10, returnOverride:''
+  }]
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let state = (() => {
+  try {
+    const raw = localStorage.getItem('strata_v11');
+    if (raw) {
+      const p = JSON.parse(raw);
+      p.stages = p.stages||[];
+      p.stages.forEach((st,i) => {
+        if (!st.color) st.color = i===0 ? WORKING_COLOR_LIGHT : PALETTE[i%PALETTE.length];
+        if (i===0 && p.netWorth!=null && st.netWorth==null) st.netWorth = p.netWorth;
+        if (i===0 && st.netWorth==null) st.netWorth = 60000;
+        if (st.incomeGrowthRaw == null) st.incomeGrowthRaw = false;
+        if (st.incomeGrowthDelta == null) st.incomeGrowthDelta = 0;
+      });
+      return p;
+    }
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+})();
+
+const save = () => { try { localStorage.setItem('strata_v11', JSON.stringify(state)); } catch(e) {} };
+
+// ─── RENDER SPLIT ────────────────────────────────────────────────────────────
+let chart = null, chartTimer = null;
+const scheduleChartUpdate = () => { clearTimeout(chartTimer); chartTimer = setTimeout(renderChart, 180); };
+
+// ─── INCOME GROWTH HELPER ────────────────────────────────────────────────────
+// incomeGrowthRaw=false (default/unchecked): raw nominal growth rate = delta
+//   delta=0 → no growth at all; min=0, max=30
+// incomeGrowthRaw=true (checked, "Scale with inflation"): growth = inflation + delta
+//   delta=0 → keeps pace with inflation exactly; min=-inflation, max=+10
+function incomeAnnualGrowthRate(stg) {
+  const inf = state.inflation / 100;
+  const delta = (Number(stg.incomeGrowthDelta)||0) / 100;
+  if (stg.incomeGrowthRaw) {
+    // Inflation-adjusted: grows at inflation + delta (delta can be negative down to -inflation)
+    return inf + delta;
+  } else {
+    // Raw nominal growth: grows at exactly delta% per year
+    return delta;
+  }
+}
+
+// Project income in today's dollars for a stage at a given age
+function projectedRealIncome(stg, atAge) {
+  if (!stg.income) return null;
+  const inf = state.inflation / 100;
+  const startAge = state.stages.slice().sort((a,b)=>a.startAge-b.startAge)[0].startAge;
+  const growthRate = incomeAnnualGrowthRate(stg);
+  const stageYears = atAge - stg.startAge;
+  // Nominal income: base income (already in today's $) × nominal growth from stage start × inflation to reach stage start age
+  const nomIncome = Number(stg.income)
+    * Math.pow(1 + inf, stg.startAge - startAge)
+    * Math.pow(1 + growthRate, stageYears);
+  const ye = atAge - startAge;
+  return nomIncome / Math.pow(1 + inf, ye);
+}
+
+// ─── SIMULATION ──────────────────────────────────────────────────────────────
+function simulate() {
+  const { annualReturn, inflation, swr, retirementAge, retirementSpend, stages, retirementReturnOverride } = state;
+  const sorted = [...stages].sort((a,b) => a.startAge-b.startAge);
+  sorted.forEach((s,i) => { s._endAge = i+1<sorted.length ? sorted[i+1].startAge : retirementAge; });
+
+  const startAge   = sorted[0].startAge;
+  const startNW    = Number(sorted[0].netWorth)||0;
+  const endAge     = retirementAge + 20;
+  const fireTarget = retirementSpend / (swr/100);
+  const inf        = inflation/100;
+  const rows = [];
+  let nomNW = startNW;
+
+  for (let age=startAge; age<=endAge; age++) {
+    const ye = age-startAge;
+    const retired = age>=retirementAge;
+    let stg = sorted[0];
+    for (const s of sorted) { if (age>=s.startAge) stg=s; }
+
+    const ret = retired
+      ? (retirementReturnOverride!==''&&!isNaN(+retirementReturnOverride)?+retirementReturnOverride:annualReturn)/100
+      : (stg.returnOverride!==''&&!isNaN(+stg.returnOverride)?+stg.returnOverride:annualReturn)/100;
+
+    let nomIncome=0;
+    if (!retired && stg.income) {
+      const growthRate = incomeAnnualGrowthRate(stg);
+      const sy = age-stg.startAge;
+      nomIncome = Number(stg.income)
+        * Math.pow(1+inf, stg.startAge-startAge)
+        * Math.pow(1+growthRate, sy);
+    }
+
+    let nomContrib=0;
+    if (!retired) {
+      const cv=Number(stg.contribValue)||0;
+      if (stg.contribMode==='pct'&&stg.income) nomContrib=nomIncome*(cv/100);
+      else if (stg.contribMode==='monthly') nomContrib=cv*12*Math.pow(1+inf,ye);
+      else if (stg.contribMode==='annual')  nomContrib=cv*Math.pow(1+inf,ye);
+    }
+    let nomSpend=0;
+    if (retired) nomSpend=retirementSpend*Math.pow(1+inf,ye);
+
+    nomNW = nomNW*(1+ret)+nomContrib-nomSpend;
+    const defl = Math.pow(1+inf,ye);
+    const realNWthisYear = nomNW/defl;
+
+    // Current withdrawal rate = annual spend / portfolio (in same dollar terms)
+    let withdrawalRate = null;
+    if (retired && realNWthisYear > 0) {
+      withdrawalRate = (retirementSpend / realNWthisYear) * 100; // in real terms
+    }
+
+    // Per-row runway from this point forward (in real terms)
+    let rowRunway = null;
+    if (retired && realNWthisYear > 0) {
+      let rn = realNWthisYear;
+      const rr = (retirementReturnOverride!==''&&!isNaN(+retirementReturnOverride)?+retirementReturnOverride:annualReturn)/100;
+      let yrs = 0;
+      while (rn > 0 && yrs < 100) { rn = rn*(1+rr-inf)-retirementSpend; yrs++; }
+      rowRunway = rn > 0 ? 'Indefinite' : yrs + ' yrs';
+    }
+
+    rows.push({
+      age, stageId:stg.id,
+      stageName:  retired?'Retirement':(stg.name||'Stage'),
+      stageColor: retired?retirementColor():stg.color,
+      isRetired:retired,
+      realNW:realNWthisYear, nominalNW:nomNW,
+      realIncome:nomIncome/defl, nominalIncome:nomIncome,
+      realContrib:nomContrib/defl, nominalContrib:nomContrib,
+      realSpend:nomSpend/defl, nominalSpend:nomSpend,
+      hasIncome:!retired&&!!stg.income,
+      savingsRate:nomIncome>0?nomContrib/nomIncome*100:null,
+      withdrawalRate, rowRunway,
+    });
+  }
+
+  // FIRE age: search ALL ages (including retirement — portfolio may cross threshold in retirement)
+  let fireAge=null;
+  for (const r of rows) {
+    if (r.realNW >= fireTarget) { fireAge = r.age; break; }
+  }
+
+  // Coast FIRE age: only makes sense pre-retirement (no contributions to stop)
+  let coastAge=null;
+  for (const r of rows) {
+    if (r.isRetired) break;
+    let tp=r.nominalNW;
+    for (let a=r.age+1;a<=retirementAge;a++){
+      const s=sorted.reduce((acc,s)=>a>=s.startAge?s:acc,sorted[0]);
+      tp*=1+(s.returnOverride!==''&&!isNaN(+s.returnOverride)?+s.returnOverride:annualReturn)/100;
+    }
+    if (tp/Math.pow(1+inf,retirementAge-startAge)>=fireTarget){coastAge=r.age;break;}
+  }
+
+  const retRow=rows.find(r=>r.age===retirementAge);
+  const retRealNW=retRow?retRow.realNW:null;
+  let runway=null;
+  if (retRow){
+    let rn=retRow.realNW;
+    const rr=(retirementReturnOverride!==''&&!isNaN(+retirementReturnOverride)?+retirementReturnOverride:annualReturn)/100;
+    let yrs=0; while(rn>0&&yrs<100){rn=rn*(1+rr-inf)-retirementSpend;yrs++;}
+    runway=rn>0?'Indefinite':yrs+' yrs';
+  }
+  return {rows,fireTarget,fireAge,coastAge,retRealNW,runway,sorted};
+}
+
+// ─── CHART PLUGIN ────────────────────────────────────────────────────────────
+// Chart.js 4 category scale: getPixelForValue takes the label INDEX, not the value.
+// We compute the index of a given age in the rows array.
+function ageToPixel(scales, age, rows) {
+  const idx = rows.findIndex(r => r.age === age);
+  if (idx < 0) {
+    // Fallback: interpolate between nearest ages
+    const i1 = rows.findIndex(r => r.age >= age);
+    if (i1 <= 0) return scales.x.getPixelForValue(0);
+    return scales.x.getPixelForValue(i1);
+  }
+  return scales.x.getPixelForValue(idx);
+}
+
+const stageBandPlugin = {
+  id:'stageBands',
+  beforeDatasetsDraw(ch){
+    const{ctx,chartArea:ca,scales}=ch; if(!ca||!ch._sim)return;
+    const{sorted,rows}=ch._sim;
+    if(!rows||rows.length===0)return;
+    const minAge=rows[0].age, maxAge=rows[rows.length-1].age;
+    ctx.save();
+
+    sorted.forEach((stg,i)=>{
+      const bandStart=Math.max(stg.startAge, minAge);
+      const bandEnd=Math.min(stg._endAge??state.retirementAge, maxAge);
+      if(bandEnd<=bandStart)return;
+      const x1=Math.max(ageToPixel(scales,bandStart,rows),ca.left);
+      const x2=Math.min(ageToPixel(scales,bandEnd,rows),ca.right);
+      if(x2<=x1)return;
+      const rgb=hexToRgb(stg.color||PALETTE[i%PALETTE.length]);
+      ctx.fillStyle=`rgba(${rgb},${state.darkMode?0.09:0.07})`;
+      ctx.fillRect(x1,ca.top,x2-x1,ca.bottom-ca.top);
+    });
+
+    // Retirement region
+    const retColor=retirementColor();
+    const retRgb=hexToRgb(retColor);
+    const retBandStart=Math.max(state.retirementAge,minAge);
+    if(retBandStart<=maxAge){
+      const rx1=Math.max(ageToPixel(scales,retBandStart,rows),ca.left);
+      if(rx1<ca.right){
+        ctx.fillStyle=`rgba(${retRgb},${state.darkMode?0.07:0.05})`;
+        ctx.fillRect(rx1,ca.top,ca.right-rx1,ca.bottom-ca.top);
+      }
+    }
+    ctx.restore();
+  },
+  afterDatasetsDraw(ch){
+    const{ctx,chartArea:ca,scales}=ch; if(!ca||!ch._sim)return;
+    const{sorted,rows}=ch._sim;
+    if(!rows||rows.length===0)return;
+    const minAge=rows[0].age, maxAge=rows[rows.length-1].age;
+    ctx.save();
+
+    // Stage boundary lines + labels (skip first stage — no line at its start)
+    sorted.slice(1).forEach(stg=>{
+      if(stg.startAge<minAge||stg.startAge>maxAge)return;
+      const x=ageToPixel(scales,stg.startAge,rows);
+      if(x<ca.left||x>ca.right)return;
+      ctx.setLineDash([3,3]); ctx.lineWidth=1;
+      ctx.strokeStyle=(stg.color||'#999')+'99';
+      ctx.beginPath(); ctx.moveTo(x,ca.top); ctx.lineTo(x,ca.bottom); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle=stg.color||'#999'; ctx.globalAlpha=0.75;
+      ctx.font='9px DM Mono,monospace'; ctx.textAlign='center';
+      ctx.fillText((stg.name||'Stage').slice(0,10),x,ca.top+11);
+      ctx.globalAlpha=1;
+    });
+
+    // Retirement line
+    const retColor=retirementColor();
+    if(state.retirementAge>=minAge&&state.retirementAge<=maxAge){
+      const rx=ageToPixel(scales,state.retirementAge,rows);
+      if(rx>=ca.left&&rx<=ca.right){
+        ctx.setLineDash([]); ctx.lineWidth=1.5;
+        ctx.strokeStyle=retColor+'aa';
+        ctx.beginPath(); ctx.moveTo(rx,ca.top); ctx.lineTo(rx,ca.bottom); ctx.stroke();
+        ctx.fillStyle=retColor+'cc';
+        ctx.font='9px DM Mono,monospace'; ctx.textAlign='center';
+        ctx.fillText('Retire',rx,ca.top+11);
+      }
+    }
+    ctx.restore();
+  }
+};
+
+function chartColors(){
+  return{
+    grid:  state.darkMode?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.06)',
+    tick:  state.darkMode?'#5a5856':'#9a9690',
+    border:state.darkMode?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.08)',
+    nw:    state.darkMode?'#d4a843':'#b8872a',
+    nwFill:state.darkMode?'rgba(212,168,67,0.08)':'rgba(184,135,42,0.07)',
+    fire:  state.darkMode?'#5aaf7a':'#3a8f5a',
+  };
+}
+
+function buildOrUpdateChart(sim){
+  const{rows,fireTarget}=sim, C=chartColors();
+  const showNom=state.showNominal, inf=state.inflation/100, startAge=sim.sorted[0].startAge;
+  const labels=rows.map(r=>r.age);
+  const nwData=rows.map(r=>showNom?r.nominalNW:r.realNW);
+  const fireData=rows.map(r=>showNom?fireTarget*Math.pow(1+inf,r.age-startAge):fireTarget);
+
+  if(chart){
+    chart._sim=sim;
+    chart.data.labels=labels;
+    chart.data.datasets[0].data=nwData; chart.data.datasets[0].borderColor=C.nw; chart.data.datasets[0].backgroundColor=C.nwFill;
+    chart.data.datasets[1].data=fireData; chart.data.datasets[1].borderColor=C.fire;
+    chart.options.plugins.tooltip.external=makeTooltip(sim);
+    chart.options.scales.x.grid.color=C.grid; chart.options.scales.x.ticks.color=C.tick;
+    chart.options.scales.y.grid.color=C.grid; chart.options.scales.y.ticks.color=C.tick;
+    chart.update('none'); return;
+  }
+  chart=new Chart(document.getElementById('main-chart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Net Worth',data:nwData,borderColor:C.nw,backgroundColor:C.nwFill,borderWidth:2.5,fill:true,pointRadius:0,pointHoverRadius:0,tension:0.3,order:1},
+      {label:'FIRE Target',data:fireData,borderColor:C.fire,borderWidth:1.5,borderDash:[6,4],pointRadius:0,pointHoverRadius:0,fill:false,tension:0,order:2}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      animation:{duration:280,easing:'easeInOutQuart'},
+      interaction:{mode:'index',intersect:false},
+      events:['mousemove','mouseout','click','touchstart','touchmove'],
+      plugins:{legend:{display:false},tooltip:{enabled:false,external:makeTooltip(sim)}},
+      scales:{
+        x:{grid:{color:C.grid},ticks:{color:C.tick,font:{family:'DM Mono',size:10},maxTicksLimit:14},border:{color:C.border}},
+        y:{grid:{color:C.grid},ticks:{color:C.tick,font:{family:'DM Mono',size:10},callback:v=>fmt(v,true),maxTicksLimit:7},border:{color:C.border}}
+      }
+    },
+    plugins:[stageBandPlugin]
+  });
+  chart._sim=sim;
+}
+
+// ─── TOOLTIP CONTENT BUILDER ─────────────────────────────────────────────────
+function buildTooltipHTML(row, sim) {
+  const showNom = state.showNominal;
+
+  // Net Worth: always show both, primary first based on chart mode
+  const nwPrimary   = showNom ? row.nominalNW : row.realNW;
+  const nwSecondary = showNom ? row.realNW    : row.nominalNW;
+  const nwPrimLbl   = showNom ? "Future $"    : "Today's $";
+  const nwSecLbl    = showNom ? "Today's $"   : "Future $";
+
+  // Other values: show only selected view
+  const income   = showNom ? row.nominalIncome   : row.realIncome;
+  const contrib  = showNom ? row.nominalContrib  : row.realContrib;
+  const contribM = contrib / 12;
+  const spend    = showNom ? row.nominalSpend    : row.realSpend;
+  const valLbl   = showNom ? "Future $" : "Today's $";
+
+  let html = `<div class="tt-header">
+    <span class="tt-stage" style="color:${row.stageColor}">${row.stageName}</span>
+    <span class="tt-age">Age ${row.age}</span>
+  </div>
+  <div class="tt-section">
+    <div class="tt-section-title">Net Worth</div>
+    <div class="tt-row"><span class="tt-key">${nwPrimLbl}</span><span class="tt-val gold">${fmt(nwPrimary)}</span></div>
+    <div class="tt-row"><span class="tt-key">${nwSecLbl}</span><span class="tt-val dim">${fmt(nwSecondary)}</span></div>
+  </div>`;
+
+  if (row.hasIncome && income > 0) {
+    html += `<div class="tt-section">
+      <div class="tt-section-title">Income (${valLbl})</div>
+      <div class="tt-row"><span class="tt-key">Annual</span><span class="tt-val">${fmt(income)}</span></div>
+    </div>`;
+  }
+
+  if (contrib > 0) {
+    html += `<div class="tt-section">
+      <div class="tt-section-title">Contributions (${valLbl})</div>
+      <div class="tt-row"><span class="tt-key">Annual</span><span class="tt-val green">${fmt(contrib)}</span></div>
+      <div class="tt-row"><span class="tt-key">Monthly</span><span class="tt-val green">${fmt(contribM)}</span></div>`;
+    if (row.savingsRate != null) {
+      html += `<div class="tt-row"><span class="tt-key">Savings Rate</span><span class="tt-val">${pct(row.savingsRate)}</span></div>`;
+    }
+    html += `</div>`;
+  }
+
+  if (row.isRetired) {
+    // Spend in both views always
+    const realSpend = row.realSpend;
+    const nomSpend  = row.nominalSpend;
+    html += `<div class="tt-section">
+      <div class="tt-section-title">Annual Spend</div>
+      <div class="tt-row"><span class="tt-key">Today's $</span><span class="tt-val red">${fmt(realSpend)}</span></div>
+      <div class="tt-row"><span class="tt-key">Future $</span><span class="tt-val dim">${fmt(nomSpend)}</span></div>
+    </div>`;
+
+    // Withdrawal rate vs target SWR, with runway underneath
+    if (row.withdrawalRate != null) {
+      const swr = state.swr;
+      const wr  = row.withdrawalRate;
+      const aboveSWR = wr > swr;
+      const wrColor = aboveSWR ? 'var(--red)' : 'var(--green)';
+      const wrLabel = aboveSWR ? `↑ above ${swr}% target` : `✓ within ${swr}% target`;
+      html += `<div class="tt-section">
+        <div class="tt-section-title">Withdrawal Rate</div>
+        <div class="tt-row"><span class="tt-key">Current Rate</span><span class="tt-val" style="color:${wrColor}">${pct(wr)} <span style="font-size:0.62rem;opacity:0.8">${wrLabel}</span></span></div>`;
+      if (row.rowRunway) {
+        html += `<div class="tt-row"><span class="tt-key">Years remaining</span><span class="tt-val">${row.rowRunway}</span></div>`;
+      }
+      html += `</div>`;
+    }
+  }
+
+  const pf = row.realNW / sim.fireTarget * 100;
+  html += `<div class="tt-section" style="border-top:1px solid var(--border);padding-top:7px;margin-top:7px">
+    <div class="tt-row"><span class="tt-key">% of FIRE Target</span>
+    <span class="tt-val" style="color:${pf>=100?'var(--green)':'var(--gold)'}">${pct(pf)}</span></div>
+  </div>`;
+
+  return html;
+}
+
+// ─── TOOLTIP ─────────────────────────────────────────────────────────────────
+function makeTooltip(sim){
+  return function(context){
+    const desktopEl = document.getElementById('chart-tooltip');
+    const mobileEl  = document.getElementById('mobile-info-panel');
+    const tt = context.tooltip;
+    const isMobile = window.innerWidth <= 820;
+
+    if (tt.opacity === 0 || !tt.dataPoints?.length) {
+      if (!isMobile) desktopEl.style.display = 'none';
+      return;
+    }
+
+    const nwPt = tt.dataPoints.find(p => p.datasetIndex === 0);
+    if (!nwPt) { if (!isMobile) desktopEl.style.display = 'none'; return; }
+    const row = sim.rows[nwPt.dataIndex];
+    if (!row) { if (!isMobile) desktopEl.style.display = 'none'; return; }
+
+    const html = buildTooltipHTML(row, sim);
+
+    if (isMobile) {
+      // Write to the always-visible mobile panel
+      if (mobileEl) mobileEl.innerHTML = html;
+    } else {
+      // Desktop: floating tooltip anchored to the NW line point
+      desktopEl.innerHTML = html;
+      desktopEl.style.display = 'block';
+
+      const cvs = document.getElementById('main-chart');
+      const r = cvs.getBoundingClientRect();
+      const ptX = r.left + nwPt.element.x;
+      const ptY = r.top  + nwPt.element.y;
+      const ttW = desktopEl.offsetWidth  || 252;
+      const ttH = desktopEl.offsetHeight || 200;
+      const gap = 14;
+
+      let left = ptX + gap;
+      let top  = ptY - ttH / 2;
+      if (left + ttW > window.innerWidth - 8) left = ptX - ttW - gap;
+      left = Math.max(8, left);
+      top  = Math.max(8, Math.min(top, window.innerHeight - ttH - 8));
+      desktopEl.style.left   = left + 'px';
+      desktopEl.style.top    = (top + window.scrollY) + 'px';
+      desktopEl.style.bottom = 'auto';
+      desktopEl.style.right  = 'auto';
+    }
+  };
+}
+// Hide desktop tooltip when mouse leaves chart area
+document.addEventListener('mousemove', e => {
+  if (window.innerWidth <= 820) return; // mobile uses panel, not floating tooltip
+  const el  = document.getElementById('chart-tooltip');
+  const cvs = document.getElementById('main-chart');
+  if (!el || !cvs) return;
+  const r = cvs.getBoundingClientRect();
+  if (e.clientX < r.left-16 || e.clientX > r.right+16 || e.clientY < r.top-16 || e.clientY > r.bottom+16) {
+    el.style.display = 'none';
+  }
+});
+
+// Status bar collapse toggle (mobile)
+document.getElementById('status-bar-toggle').addEventListener('click', () => {
+  const wrap = document.getElementById('status-bar-wrap');
+  wrap.classList.toggle('status-collapsed');
+});
+
+
+// ─── KPIs ────────────────────────────────────────────────────────────────────
+function updateKPIs(sim){
+  const{fireTarget,fireAge,coastAge,retRealNW,runway}=sim;
+  const fa=fireAge?`Age ${fireAge}`:'Not reached', ca=coastAge?`Age ${coastAge}`:'Not reached';
+  document.getElementById('kpi-fire-target').textContent=fmt(fireTarget,true);
+  document.getElementById('kpi-fire-age').textContent=fa;
+  document.getElementById('kpi-coast-age').textContent=ca;
+  document.getElementById('kpi-nw-ret').textContent=retRealNW!=null?fmt(retRealNW,true):'—';
+  document.getElementById('sc-fire-target').textContent=fmt(fireTarget);
+  document.getElementById('sc-fire-age').textContent=fa;
+  document.getElementById('sc-fire-age').className='status-chip-value '+(fireAge?'green':'red');
+  document.getElementById('sc-coast-age').textContent=ca;
+  document.getElementById('sc-coast-age').className='status-chip-value '+(coastAge?'green':'');
+  document.getElementById('sc-nw-ret').textContent=retRealNW!=null?fmt(retRealNW):'—';
+  document.getElementById('sc-runway').textContent=runway||'—';
+  document.getElementById('legend-nw-label').textContent=state.showNominal?"Net Worth (Future $)":"Net Worth (Today's $)";
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function renderChart(){
+  const sim=simulate();
+  if(chart){chart._sim=sim;chart.options.plugins.tooltip.external=makeTooltip(sim);}
+  buildOrUpdateChart(sim);
+  if(chart)chart._sim=sim;
+  updateKPIs(sim); save();
+}
+function renderAll(){
+  renderChart();
+  buildStageCards();
+}
+
+// ─── STAGE CARDS ─────────────────────────────────────────────────────────────
+const openStages=new Set();
+
+function buildStageCards(){
+  state.stages.sort((a,b)=>a.startAge-b.startAge);
+  const withEnd=state.stages.map((s,i)=>({
+    ...s, _endAge:i+1<state.stages.length?state.stages[i+1].startAge:state.retirementAge
+  }));
+  const wrap=document.getElementById('stages-wrap');
+  const retWrap=document.getElementById('retirement-wrap');
+  wrap.innerHTML='';
+  withEnd.forEach((s,i)=>wrap.appendChild(makeStageCard(s,i)));
+  retWrap.innerHTML='';
+  retWrap.appendChild(makeRetirementCard());
+}
+
+function applyStageColor(card, header, body, color){
+  card.style.setProperty('--stage-color', color);
+  // Tint header background
+  const rgb=hexToRgb(color);
+  header.style.background=`rgba(${rgb},${state.darkMode?0.12:0.07})`;
+}
+
+function makeStageCard(stg, idx){
+  const isFirst=idx===0;
+  const color=stg.color||PALETTE[idx%PALETTE.length];
+  const card=document.createElement('div');
+  card.className='stage-card'+(openStages.has(stg.id)?' open':'');
+  card.dataset.id=stg.id;
+  card.style.setProperty('--stage-color', color);
+
+  // ── HEADER ──────────────────────────────────────────────────────────────────
+  const header=document.createElement('div'); header.className='stage-header';
+  const rgb=hexToRgb(color);
+  header.style.background=`rgba(${rgb},${state.darkMode?0.12:0.07})`;
+
+  // Color picker
+  const cpWrap=document.createElement('div'); cpWrap.className='color-picker-wrap';
+  const swatch=document.createElement('div'); swatch.className='stage-color-swatch'; swatch.style.background=color;
+  const picker=document.createElement('input'); picker.type='color'; picker.value=color;
+  picker.addEventListener('input',e=>{
+    e.stopPropagation();
+    const s=state.stages.find(s=>s.id===stg.id); if(!s)return;
+    s.color=e.target.value; swatch.style.background=e.target.value;
+    const rgb2=hexToRgb(e.target.value);
+    header.style.background=`rgba(${rgb2},${state.darkMode?0.12:0.07})`;
+    card.style.setProperty('--stage-color', e.target.value);
+    scheduleChartUpdate(); save();
+  });
+  picker.addEventListener('click',e=>e.stopPropagation());
+  cpWrap.appendChild(swatch); cpWrap.appendChild(picker);
+
+  // Name input
+  const nameInp=document.createElement('input'); nameInp.type='text'; nameInp.className='stage-name-input';
+  nameInp.value=stg.name||''; nameInp.placeholder='Stage name';
+  nameInp.addEventListener('input',e=>{e.stopPropagation();const s=state.stages.find(s=>s.id===stg.id);if(!s)return;s.name=e.target.value;save();});
+  nameInp.addEventListener('blur',()=>scheduleChartUpdate());
+  nameInp.addEventListener('click',e=>e.stopPropagation());
+
+  const hLeft=document.createElement('div'); hLeft.className='stage-header-left';
+  hLeft.appendChild(cpWrap); hLeft.appendChild(nameInp);
+
+  const meta=document.createElement('div'); meta.className='stage-meta';
+  const rangeSpan=document.createElement('span'); rangeSpan.className='stage-range';
+  rangeSpan.textContent=`Age ${stg.startAge}–${stg._endAge}`;
+  const actions=document.createElement('div'); actions.className='stage-actions';
+  if(!isFirst){
+    const del=document.createElement('button'); del.className='btn-icon danger'; del.textContent='✕';
+    del.addEventListener('click',e=>{e.stopPropagation();state.stages=state.stages.filter(s=>s.id!==stg.id);openStages.delete(stg.id);renderAll();});
+    actions.appendChild(del);
+  }
+  const chev=document.createElement('span'); chev.className='chevron'; chev.textContent='▾';
+  actions.appendChild(chev); meta.appendChild(rangeSpan); meta.appendChild(actions);
+  header.appendChild(hLeft); header.appendChild(meta);
+  header.addEventListener('click',()=>{const o=card.classList.toggle('open');o?openStages.add(stg.id):openStages.delete(stg.id);});
+
+  // ── BODY ────────────────────────────────────────────────────────────────────
+  const body=document.createElement('div'); body.className='stage-body';
+
+  function field(labelHTML){
+    const f=document.createElement('div'); f.className='field';
+    f.innerHTML=`<div class="field-label">${labelHTML}</div>`;
+    body.appendChild(f); return f;
+  }
+
+  // Number input: store on input, chart on blur/Enter
+  function numInp(fieldKey, opts={}){
+    const inp=document.createElement('input'); inp.type='number';
+    if(opts.placeholder!=null)inp.placeholder=opts.placeholder;
+    if(opts.step!=null)inp.step=opts.step;
+    if(opts.min!=null)inp.min=opts.min;
+    if(opts.max!=null)inp.max=opts.max;
+    if(opts.disabled)inp.disabled=true;
+    const s0=state.stages.find(s=>s.id===stg.id);
+    inp.value=s0?(s0[fieldKey]??''):'';
+    inp.addEventListener('input',()=>{
+      const s=state.stages.find(s=>s.id===stg.id); if(!s)return;
+      s[fieldKey]=inp.value===''?'':(opts.int?parseInt(inp.value):parseFloat(inp.value));
+      save();
+    });
+    inp.addEventListener('blur',()=>scheduleChartUpdate());
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();});
+    return inp;
+  }
+
+  // Slider+number pair (slider commits immediately; number on blur)
+  function sliderPair(target, key, slOpts, numOpts={}){
+    const sl=document.createElement('input'); sl.type='range';
+    sl.min=slOpts.min; sl.max=slOpts.max; sl.step=slOpts.step||1;
+    sl.value=target[key]??slOpts.value??0;
+    const row=document.createElement('div'); row.className='input-row';
+    if(numOpts.prefix){const sp=document.createElement('span');sp.className='sym';sp.textContent=numOpts.prefix;row.appendChild(sp);}
+    const ni=document.createElement('input'); ni.type='number';
+    if(numOpts.min!=null)ni.min=numOpts.min; if(numOpts.max!=null)ni.max=numOpts.max;
+    if(numOpts.step!=null)ni.step=numOpts.step;
+    ni.value=target[key]??0;
+    if(numOpts.suffix){const sp=document.createElement('span');sp.className='sym';sp.textContent=numOpts.suffix;row.appendChild(sp);}
+    row.insertBefore(ni,numOpts.suffix?row.lastChild:null);
+    function commit(v){
+      const p=numOpts.float?parseFloat(v):parseInt(v); if(isNaN(p))return;
+      target[key]=p; sl.value=p; ni.value=p;
+      if(numOpts.onUpdate)numOpts.onUpdate(p);
+      scheduleChartUpdate(); save();
+    }
+    sl.addEventListener('input',()=>commit(sl.value));
+    ni.addEventListener('input',()=>{
+      target[key]=ni.value===''?'':(numOpts.float?parseFloat(ni.value):parseInt(ni.value));
+      sl.value=ni.value; if(numOpts.onUpdate&&ni.value!=='')numOpts.onUpdate(numOpts.float?parseFloat(ni.value):parseInt(ni.value));
+      save();
+    });
+    ni.addEventListener('blur',()=>commit(ni.value));
+    ni.addEventListener('keydown',e=>{if(e.key==='Enter')ni.blur();});
+    return{sl,row,ni};
+  }
+
+  // Centered slider: zero tick positioned correctly for any min/max
+  function centeredSliderField(stgRef, minVal, maxVal, step, hintEl, getLabel){
+    const wrap=document.createElement('div'); wrap.className='slider-center-wrap';
+    const tick=document.createElement('div'); tick.className='slider-center-tick';
+    // Position tick at value=0 relative to slider range
+    const zeroFrac = clamp((0-minVal)/(maxVal-minVal), 0, 1);
+    tick.style.left=(zeroFrac*100)+'%';
+    tick.style.transform='translateX(-50%)';
+
+    const sl=document.createElement('input'); sl.type='range';
+    sl.min=minVal; sl.max=maxVal; sl.step=step;
+    sl.value=clamp(stgRef.incomeGrowthDelta??0, minVal, maxVal);
+    wrap.appendChild(sl); wrap.appendChild(tick);
+
+    const row=document.createElement('div'); row.className='input-row';
+    const ni=document.createElement('input'); ni.type='number'; ni.step=step; ni.min=minVal; ni.max=maxVal;
+    ni.value=clamp(stgRef.incomeGrowthDelta??0, minVal, maxVal);
+    const sym=document.createElement('span'); sym.className='sym'; sym.textContent='%';
+    row.appendChild(ni); row.appendChild(sym);
+
+    function commit(v){
+      const p=parseFloat(v); if(isNaN(p))return;
+      const clamped=clamp(p,minVal,maxVal);
+      stgRef.incomeGrowthDelta=clamped; sl.value=clamped; ni.value=clamped;
+      if(hintEl)hintEl.textContent=getLabel(clamped);
+      scheduleChartUpdate(); save();
+    }
+    sl.addEventListener('input',()=>{ni.value=sl.value; commit(sl.value);});
+    ni.addEventListener('input',()=>{
+      sl.value=clamp(parseFloat(ni.value)||0,minVal,maxVal);
+      stgRef.incomeGrowthDelta=parseFloat(ni.value)||0;
+      if(hintEl)hintEl.textContent=getLabel(parseFloat(ni.value)||0);
+      save();
+    });
+    ni.addEventListener('blur',()=>commit(ni.value));
+    ni.addEventListener('keydown',e=>{if(e.key==='Enter')ni.blur();});
+
+    return{wrap,row,sl,ni};
+  }
+
+  // ── Stage 1: Current Age + Net Worth ────────────────────────────────────────
+  if(isFirst){
+    const ageS0=state.stages.find(s=>s.id===stg.id);
+    const fAge=field(`Current Age <span class="hint" id="hint-age">${stg.startAge}</span>`);
+    const{sl:slA,row:rowA}=sliderPair(ageS0,'startAge',{min:16,max:75,step:1},{min:16,max:75,
+      onUpdate:v=>{const h=document.getElementById('hint-age');if(h)h.textContent=v;rangeSpan.textContent=`Age ${v}–${stg._endAge}`;}
+    });
+    fAge.appendChild(slA); fAge.appendChild(rowA);
+
+    const fNW=field(`Current Net Worth <span class="hint" id="hint-nw">${fmt(stg.netWorth,true)}</span>`);
+    const nwRow=document.createElement('div'); nwRow.className='input-row';
+    const nwSym=document.createElement('span'); nwSym.className='sym'; nwSym.textContent='$';
+    const nwInp=numInp('netWorth',{min:0,placeholder:'0'});
+    nwInp.addEventListener('blur',()=>{const h=document.getElementById('hint-nw');if(h)h.textContent=fmt(Number(nwInp.value),true);});
+    nwRow.appendChild(nwSym); nwRow.appendChild(nwInp);
+    fNW.appendChild(nwRow);
+  }
+
+  // ── Non-first: Start Age ────────────────────────────────────────────────────
+  if(!isFirst){
+    const fSA=field('Start Age');
+    const saInp=numInp('startAge',{min:state.stages[0].startAge+1,max:state.retirementAge-1,int:true});
+    saInp.addEventListener('blur',()=>renderAll());
+    fSA.appendChild(saInp);
+  }
+
+  // ── Annual Income ─────────────────────────────────────────────────────────
+  // Income is stored in today's dollars. Display converts to nominal if showNominal is set.
+  // The conversion uses stage start age relative to the first stage's start age.
+  const stg0 = state.stages.find(s=>s.id===stg.id);
+  const inf0 = state.inflation/100;
+  const firstAge = state.stages.slice().sort((a,b)=>a.startAge-b.startAge)[0].startAge;
+  const yearsToStageStart = stg.startAge - firstAge;
+  const stageStartDefl = Math.pow(1+inf0, yearsToStageStart); // multiplier: real→nominal at stage start
+
+  function incomeToDisplay(realIncome) {
+    if (!realIncome) return '';
+    return state.showNominal ? Math.round(realIncome * stageStartDefl) : realIncome;
+  }
+  function incomeFromDisplay(displayVal) {
+    // User typed in display currency — convert back to real
+    if (!displayVal) return '';
+    const n = parseFloat(displayVal); if (isNaN(n)) return '';
+    return state.showNominal ? Math.round(n / stageStartDefl) : n;
+  }
+
+  const incViewLbl = state.showNominal ? "(future $)" : "(today's $)";
+  const fInc=field(`Annual Income <span class='hint'>${incViewLbl}</span>`);
+  const incRow=document.createElement('div'); incRow.className='input-row';
+  const incSym=document.createElement('span'); incSym.className='sym'; incSym.textContent='$';
+  const incInp=document.createElement('input'); incInp.type='number'; incInp.min=0; incInp.placeholder='0';
+  incInp.value = stg0?.income ? incomeToDisplay(stg0.income) : '';
+  incInp.addEventListener('input',()=>{
+    const s=state.stages.find(s=>s.id===stg.id); if(!s)return;
+    s.income = incomeFromDisplay(incInp.value);
+    save();
+  });
+  incInp.addEventListener('blur',()=>renderAll());
+  incInp.addEventListener('keydown',e=>{if(e.key==='Enter')incInp.blur();});
+  incRow.appendChild(incSym); incRow.appendChild(incInp);
+  fInc.appendChild(incRow);
+
+  // ── Income Growth ─────────────────────────────────────────────────────────
+  // incomeGrowthRaw=false (default): raw nominal %, min=0, max=30, centered-ish at 0
+  // incomeGrowthRaw=true ("Scale with inflation"): delta above inflation, min=-inflation, max=+10
+  const stgRef=state.stages.find(s=>s.id===stg.id)||stg;
+  const isInflAdjusted=!!stgRef.incomeGrowthRaw; // true = "scale with inflation" checked
+
+  function growthHintText(val){
+    if(isInflAdjusted){
+      const eff=val+state.inflation;
+      return `${val>=0?'+':''}${Number(val).toFixed(1)}% vs inflation (~${eff.toFixed(1)}% / yr)`;
+    } else {
+      return `${Number(val).toFixed(1)}% / yr (nominal${val===0?' — no growth':''})`;
+    }
+  }
+
+  const hintSpan=document.createElement('span'); hintSpan.className='hint';
+  hintSpan.id='hint-delta-'+stg.id;
+  hintSpan.textContent=growthHintText(stgRef.incomeGrowthDelta||0);
+
+  // Label row with inline checkbox
+  const fDeltaLabel=document.createElement('div'); fDeltaLabel.className='field-label';
+  fDeltaLabel.appendChild(document.createTextNode('Income Growth'));
+  const toggleLabel=document.createElement('label'); toggleLabel.className='inline-toggle';
+  const toggleChk=document.createElement('input'); toggleChk.type='checkbox'; toggleChk.checked=isInflAdjusted;
+  const toggleTxt=document.createTextNode('+ Inflation');
+  toggleLabel.appendChild(toggleChk); toggleLabel.appendChild(toggleTxt);
+  fDeltaLabel.appendChild(toggleLabel);
+  fDeltaLabel.appendChild(hintSpan);
+
+  const fDelta=document.createElement('div'); fDelta.className='field';
+  fDelta.appendChild(fDeltaLabel);
+  body.appendChild(fDelta);
+
+  // Slider ranges:
+  // Raw mode (unchecked): 0% to 30%, min=0 (no negative raw growth)
+  // Inflation-adjusted (checked): -inflation to +10%, centered at 0
+  const inflRate=state.inflation;
+  const slMin = isInflAdjusted ? -inflRate : 0;
+  const slMax = isInflAdjusted ? 10 : 30;
+  const slStep = 0.5;
+
+  const{wrap:cWrap,row:cRow,sl:cSl,ni:cNi}=centeredSliderField(stgRef, slMin, slMax, slStep, hintSpan, growthHintText);
+  fDelta.appendChild(cWrap);
+  fDelta.appendChild(cRow);
+
+  toggleChk.addEventListener('change',()=>{
+    const s=state.stages.find(s=>s.id===stg.id); if(!s)return;
+    s.incomeGrowthRaw=toggleChk.checked; // true = inflation-adjusted mode
+    s.incomeGrowthDelta=0; // reset on mode switch
+    renderAll();
+  });
+
+  // ── Contribution Mode ──────────────────────────────────────────────────────
+  const hasIncome=!!stg.income;
+  const fMode=field('Contribution Mode');
+  const sel=document.createElement('select');
+  [['pct','% of Income'],['monthly','Monthly Amount'],['annual','Annual Amount']].forEach(([v,l])=>{
+    const o=document.createElement('option'); o.value=v; o.textContent=l;
+    if(!hasIncome&&v==='pct')o.disabled=true;
+    if(stg.contribMode===v)o.selected=true;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change',()=>{
+    const s=state.stages.find(s=>s.id===stg.id); if(!s)return;
+    if(sel.value==='pct'&&!s.income)sel.value='monthly';
+    s.contribMode=sel.value; renderAll();
+  });
+  fMode.appendChild(sel);
+
+  // ── Contribution Value ─────────────────────────────────────────────────────
+  const cvLabel=stg.contribMode==='pct'?'Savings Rate':stg.contribMode==='monthly'?'Monthly Contribution':'Annual Contribution';
+  const cvHintTxt=stg.contribMode!=='pct'?`<span class="hint">(today's $)</span>`:'';
+  const fCV=field(`${cvLabel} ${cvHintTxt}`);
+  if(stg.contribMode==='pct'){
+    const cvS=state.stages.find(s=>s.id===stg.id);
+    const{sl:cvSl,row:cvRowEl}=sliderPair(cvS,'contribValue',{min:0,max:80,step:0.5},{suffix:'%',float:true,step:0.5});
+    fCV.appendChild(cvSl); fCV.appendChild(cvRowEl);
+  } else {
+    const cvRow=document.createElement('div'); cvRow.className='input-row';
+    if(stg.contribMode!=='pct'){const sp=document.createElement('span');sp.className='sym';sp.textContent='$';cvRow.appendChild(sp);}
+    cvRow.appendChild(numInp('contribValue',{min:0,step:100}));
+    fCV.appendChild(cvRow);
+  }
+
+  // ── Return Override ────────────────────────────────────────────────────────
+  const fRO=field(`Return Override <span class="hint">(optional)</span>`);
+  const roRow=document.createElement('div'); roRow.className='input-row';
+  roRow.appendChild(numInp('returnOverride',{placeholder:state.annualReturn,step:0.5}));
+  const roSym=document.createElement('span'); roSym.className='sym'; roSym.textContent='%'; roRow.appendChild(roSym);
+  fRO.appendChild(roRow);
+
+  card.appendChild(header);
+  card.appendChild(body);
+  return card;
+}
+
+// ─── RETIREMENT CARD ─────────────────────────────────────────────────────────
+function makeRetirementCard(){
+  const isOpen=openStages.has('__ret__');
+  const retColor=retirementColor();
+  const card=document.createElement('div'); card.className='stage-card'+(isOpen?' open':'');
+  card.style.setProperty('--stage-color', retColor);
+
+  const header=document.createElement('div'); header.className='stage-header';
+  const rgb=hexToRgb(retColor);
+  header.style.background=`rgba(${rgb},${state.darkMode?0.12:0.08})`;
+
+  header.innerHTML=`
+    <div class="stage-header-left">
+      <div class="stage-color-swatch" style="background:${retColor}"></div>
+      <span style="font-size:0.8rem;font-weight:600;color:var(--gold)">Retirement</span>
+    </div>
+    <div class="stage-meta">
+      <span class="stage-range">Age ${state.retirementAge}+</span>
+      <div class="stage-actions"><span class="chevron">▾</span></div>
+    </div>`;
+  header.addEventListener('click',()=>{const o=card.classList.toggle('open');o?openStages.add('__ret__'):openStages.delete('__ret__');});
+
+  const body=document.createElement('div'); body.className='stage-body';
+  body.innerHTML='<p style="font-size:0.68rem;color:var(--text3);font-style:italic">Contributions stop; withdrawals begin.</p>';
+
+  function retField(labelHTML){
+    const f=document.createElement('div'); f.className='field';
+    f.innerHTML=`<div class="field-label">${labelHTML}</div>`;
+    body.appendChild(f); return f;
+  }
+  function retSliderPair(key, slOpts, numOpts={}){
+    const sl=document.createElement('input'); sl.type='range';
+    sl.min=slOpts.min; sl.max=slOpts.max; sl.step=slOpts.step||1; sl.value=state[key]??0;
+    const row=document.createElement('div'); row.className='input-row';
+    if(numOpts.prefix){const sp=document.createElement('span');sp.className='sym';sp.textContent=numOpts.prefix;row.appendChild(sp);}
+    const ni=document.createElement('input'); ni.type='number';
+    if(numOpts.min!=null)ni.min=numOpts.min; if(numOpts.max!=null)ni.max=numOpts.max;
+    if(numOpts.step!=null)ni.step=numOpts.step; ni.value=state[key]??0;
+    if(numOpts.suffix){const sp=document.createElement('span');sp.className='sym';sp.textContent=numOpts.suffix;row.appendChild(sp);}
+    row.insertBefore(ni,numOpts.suffix?row.lastChild:null);
+    function commit(v){
+      const p=numOpts.float?parseFloat(v):parseInt(v); if(isNaN(p))return;
+      state[key]=p; sl.value=p; ni.value=p;
+      if(numOpts.onUpdate)numOpts.onUpdate(p);
+      if(numOpts.structural)renderAll(); else scheduleChartUpdate(); save();
+    }
+    sl.addEventListener('input',()=>commit(sl.value));
+    ni.addEventListener('input',()=>{state[key]=ni.value===''?'':(numOpts.float?parseFloat(ni.value):parseInt(ni.value));sl.value=ni.value;if(numOpts.onUpdate&&ni.value!=='')numOpts.onUpdate(parseFloat(ni.value));save();});
+    ni.addEventListener('blur',()=>commit(ni.value));
+    ni.addEventListener('keydown',e=>{if(e.key==='Enter')ni.blur();});
+    return{sl,row,ni};
+  }
+
+  // Retirement Age
+  const fRA=retField(`Retirement Age <span class="hint" id="hint-ret-age">${state.retirementAge}</span>`);
+  const{sl:slRA,row:rowRA}=retSliderPair('retirementAge',{min:40,max:85,step:1},{min:40,max:85,structural:true,
+    onUpdate:v=>{const h=document.getElementById('hint-ret-age');if(h)h.textContent=v;}
+  });
+  fRA.appendChild(slRA); fRA.appendChild(rowRA);
+
+  // Annual Spend
+  const fRS=retField(`Annual Spend <span class="hint" id="hint-ret-spend">${fmt(state.retirementSpend,true)}</span>`);
+  const{sl:slRS,row:rowRS}=retSliderPair('retirementSpend',{min:5000,max:300000,step:1000},{prefix:'$',min:0,
+    onUpdate:v=>{const h=document.getElementById('hint-ret-spend');if(h)h.textContent=fmt(v,true);}
+  });
+  fRS.appendChild(slRS); fRS.appendChild(rowRS);
+
+  // Safe Withdrawal Rate (moved here from assumptions)
+  const fSWR=retField(`Safe Withdrawal Rate <span class="hint" id="hint-swr">${state.swr}%</span>`);
+  const{sl:slSWR,row:rowSWR}=retSliderPair('swr',{min:1,max:8,step:0.1},{min:0.5,max:10,step:0.1,float:true,
+    onUpdate:v=>{const h=document.getElementById('hint-swr');if(h)h.textContent=v+'%';}
+  });
+  fSWR.appendChild(slSWR); fSWR.appendChild(rowSWR);
+
+  // Return Override
+  const fRO=retField(`Return Override <span class="hint">(optional)</span>`);
+  const roRow=document.createElement('div'); roRow.className='input-row';
+  const roInp=document.createElement('input'); roInp.type='number';
+  roInp.value=state.retirementReturnOverride; roInp.placeholder=state.annualReturn; roInp.step=0.5;
+  roInp.addEventListener('input',()=>{state.retirementReturnOverride=roInp.value;save();});
+  roInp.addEventListener('blur',()=>scheduleChartUpdate());
+  roInp.addEventListener('keydown',e=>{if(e.key==='Enter')roInp.blur();});
+  const roSym=document.createElement('span'); roSym.className='sym'; roSym.textContent='%';
+  roRow.appendChild(roInp); roRow.appendChild(roSym);
+  fRO.appendChild(roRow);
+
+  card.appendChild(header); card.appendChild(body);
+  return card;
+}
+
+// ─── ASSUMPTION SLIDERS ──────────────────────────────────────────────────────
+function bindAssumptionInputs(){
+  function sync(slId,inId,key,isFloat){
+    const sl=document.getElementById(slId),inp=document.getElementById(inId);
+    if(!sl||!inp)return;
+    sl.value=state[key]; inp.value=state[key];
+    sl.addEventListener('input',()=>{
+      const p=isFloat?parseFloat(sl.value):parseInt(sl.value);if(isNaN(p))return;
+      state[key]=p;inp.value=p;updateHint(key,p);scheduleChartUpdate();save();
+    });
+    inp.addEventListener('input',()=>{
+      state[key]=isFloat?(parseFloat(inp.value)||state[key]):(parseInt(inp.value)||state[key]);
+      sl.value=inp.value;updateHint(key,state[key]);save();
+    });
+    inp.addEventListener('blur',()=>scheduleChartUpdate());
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();});
+  }
+  sync('sl-return','in-return','annualReturn',true);
+  sync('sl-inflation','in-inflation','inflation',true);
+  const chk=document.getElementById('chk-nominal');
+  chk.checked=!!state.showNominal;
+  chk.addEventListener('change',()=>{state.showNominal=chk.checked;renderAll();save();});
+}
+function updateHint(key,val){
+  const m={
+    annualReturn:()=>{const h=document.getElementById('hint-return');if(h)h.textContent=val+'%';},
+    inflation:   ()=>{const h=document.getElementById('hint-inflation');if(h)h.textContent=val+'%';},
+  };
+  if(m[key])m[key]();
+}
+
+// ─── COLLAPSIBLES ────────────────────────────────────────────────────────────
+function bindCollapsibles(){
+  document.querySelectorAll('.section-header[id^="sh-"]').forEach(header=>{
+    const wrap=document.getElementById(header.id.replace('sh-','sw-'));
+    if(wrap)header.addEventListener('click',()=>wrap.classList.toggle('open'));
+  });
+}
+
+// ─── THEME ───────────────────────────────────────────────────────────────────
+function applyTheme(){
+  document.body.dataset.theme=state.darkMode?'dark':'light';
+  document.getElementById('theme-btn').textContent=state.darkMode?'☀️':'🌙';
+}
+document.getElementById('theme-btn').addEventListener('click',()=>{
+  state.darkMode=!state.darkMode; applyTheme();
+  if(chart){chart.destroy();chart=null;}
+  renderAll(); save();
+});
+
+// ─── MOBILE SIDEBAR ──────────────────────────────────────────────────────────
+document.getElementById('sidebar-toggle').addEventListener('click',()=>{
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('visible');
+});
+document.getElementById('overlay').addEventListener('click',()=>{
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('visible');
+});
+
+// ─── ADD STAGE ───────────────────────────────────────────────────────────────
+document.getElementById('btn-add-stage').addEventListener('click',()=>{
+  const sorted=[...state.stages].sort((a,b)=>a.startAge-b.startAge);
+  const last=sorted[sorted.length-1];
+  const na=Math.min(last.startAge+5,state.retirementAge-1);
+  if(na>=state.retirementAge){alert('No room before retirement age.');return;}
+
+  // Auto-populate income in today's dollars by projecting last stage's income to new start age
+  let projectedIncome=null;
+  if(last.income){
+    projectedIncome=Math.round(projectedRealIncome(last, na)||0);
+    if(!projectedIncome||projectedIncome<=0) projectedIncome=last.income;
+  }
+
+  const colorIdx=state.stages.length%PALETTE.length;
+  const ns={
+    id:uid(), name:'New Stage', color:PALETTE[colorIdx],
+    startAge:na, income:projectedIncome!=null?projectedIncome:last.income,
+    incomeGrowthDelta:last.incomeGrowthDelta,
+    incomeGrowthRaw:last.incomeGrowthRaw,
+    contribMode:last.contribMode, contribValue:last.contribValue, returnOverride:''
+  };
+  state.stages.push(ns);
+  openStages.add(ns.id);
+  renderAll();
+  setTimeout(()=>{const c=document.querySelector(`[data-id="${ns.id}"]`);if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});},300);
+});
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+function init(){
+  state.stages.sort((a,b)=>a.startAge-b.startAge);
+  if(!state.stages[0])state.stages.push(JSON.parse(JSON.stringify(DEFAULT_STATE.stages[0])));
+  if(state.stages[0].netWorth==null)state.stages[0].netWorth=60000;
+  state.stages.forEach((s,i)=>{
+    if(!s.color)s.color=i===0?WORKING_COLOR_LIGHT:PALETTE[i%PALETTE.length];
+    if(s.incomeGrowthRaw==null)s.incomeGrowthRaw=false;
+    if(s.incomeGrowthDelta==null)s.incomeGrowthDelta=0;
+  });
+
+  // Open all stage drawers + retirement by default
+  state.stages.forEach(s=>openStages.add(s.id));
+  openStages.add('__ret__');
+
+  applyTheme();
+  bindAssumptionInputs();
+  bindCollapsibles();
+  renderAll();
+}
+init();
+</script>
+</body>
+</html>
